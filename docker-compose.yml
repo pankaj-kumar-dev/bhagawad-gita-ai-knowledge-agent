@@ -1,0 +1,48 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-gita}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gita}
+      POSTGRES_DB: ${POSTGRES_DB:-gita}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - /app/.venv
+    # removing this : 001_init.sql ab tera migration runner chalayega. Dono jagah rahega toh do baar chalne ki koshish hogi.  - ./migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-gita} -d ${POSTGRES_DB:-gita}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # No standalone Dockerfile: the uv-maintained image bundles Python + uv, so
+  # `uv sync` resolves dependencies against pyproject.toml directly on start.
+  app:
+    image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+    working_dir: /app
+    command: sh -c "uv sync --locked && uv run uvicorn src.main:app --host 0.0.0.0 --port ${PORT:-3000} --reload"
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: development
+      PORT: ${PORT:-3000}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-gita}:${POSTGRES_PASSWORD:-gita}@postgres:5432/${POSTGRES_DB:-gita}
+      UV_CACHE_DIR: /app/.uv-cache
+    volumes:
+      - .:/app
+      - uv_cache:/app/.uv-cache
+    ports:
+      - "${PORT:-3000}:3000"
+
+volumes:
+  postgres_data:
+  uv_cache:

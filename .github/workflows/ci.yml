@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: gita
+          POSTGRES_PASSWORD: gita
+          POSTGRES_DB: gita
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gita -d gita"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://gita:gita@localhost:5432/gita
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v4
+        with:
+          version: '0.11.9'
+
+      - run: uv python install 3.12
+      - run: uv sync --locked
+
+      - run: psql "$DATABASE_URL" -f migrations/001_init.sql
+        env:
+          PGPASSWORD: gita
+        shell: bash
+
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy src
+      - run: uv run pytest
