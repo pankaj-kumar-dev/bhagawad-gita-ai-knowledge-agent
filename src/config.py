@@ -11,6 +11,10 @@ class Settings(BaseSettings):
     log_level: Literal["debug", "info", "warning", "error", "critical"] = "info"
 
     database_url: str
+    llm_api_key: str
+    llm_base_url: str
+    llm_model: str
+    llm_timeout_seconds: float = 30.0
 
     # Pool sized against the pgvector/pgvector:pg16 default of max_connections=100
     # (see docker-compose.yml). max=10 leaves ample headroom for psql, migrations,
@@ -23,4 +27,6 @@ class Settings(BaseSettings):
         return self.app_env == "production"
 
 
-settings = Settings()  # type: ignore[call-arg]  # raises at import if DATABASE_URL is unset
+settings = Settings()# type: ignore[call-arg]  # raises at import if DATABASE_URL is unset
+    
+
