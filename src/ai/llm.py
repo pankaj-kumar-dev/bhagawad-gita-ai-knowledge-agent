@@ -36,7 +36,7 @@ class LlmService:
         *,
         model: str | None = None,
         temperature: float = 0.0,
-        max_tokens: int = 1000,
+        max_tokens: int = 250,
     ) -> LlmResponse:
         model = model or settings.llm_model
         start = time.perf_counter()
